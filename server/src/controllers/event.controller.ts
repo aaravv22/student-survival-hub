@@ -1,16 +1,18 @@
 import { Request, Response } from 'express';
 import { prisma } from '../config/database';
 import { AuthRequest } from '../middleware/auth.middleware';
+import { sendApiError, toApiError } from '../lib/api-error';
+import { createEventSchema } from '../validation';
 
 export const createEvent = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const { title, description, date, endDate, location, category, image, maxAttendees } = req.body;
+    const { title, description, date, endDate, location, category, image, maxAttendees } = createEventSchema.parse(req.body);
     const event = await prisma.event.create({
       data: {
-        title, description, date: new Date(date),
-        endDate: endDate ? new Date(endDate) : null,
+        title, description, date,
+        endDate: endDate ?? null,
         location, category, image,
-        maxAttendees: maxAttendees ? parseInt(maxAttendees) : null,
+        maxAttendees: maxAttendees ?? null,
         organizerId: req.user!.id,
       },
       include: {
@@ -20,7 +22,8 @@ export const createEvent = async (req: AuthRequest, res: Response): Promise<void
     });
     res.status(201).json(event);
   } catch (error) {
-    res.status(500).json({ message: 'Failed to create event' });
+    const apiError = toApiError(error, 'Failed to create event');
+    sendApiError(res, apiError.statusCode, apiError.code, apiError.message, apiError.details);
   }
 };
 
@@ -52,8 +55,8 @@ export const getEvents = async (req: Request, res: Response): Promise<void> => {
       prisma.event.count({ where }),
     ]);
     res.json({ events, pagination: { page: pageNum, limit: limitNum, total, pages: Math.ceil(total / limitNum) } });
-  } catch (error) {
-    res.status(500).json({ message: 'Failed to fetch events' });
+  } catch {
+    sendApiError(res, 500, 'EVENT_FETCH_FAILED', 'Failed to fetch events');
   }
 };
 
@@ -70,10 +73,10 @@ export const getEvent = async (req: Request, res: Response): Promise<void> => {
         _count: { select: { attendees: true } },
       },
     });
-    if (!event) { res.status(404).json({ message: 'Event not found' }); return; }
+    if (!event) { sendApiError(res, 404, 'EVENT_NOT_FOUND', 'Event not found'); return; }
     res.json(event);
-  } catch (error) {
-    res.status(500).json({ message: 'Failed to fetch event' });
+  } catch {
+    sendApiError(res, 500, 'EVENT_FETCH_FAILED', 'Failed to fetch event');
   }
 };
 
@@ -90,8 +93,8 @@ export const toggleAttendance = async (req: AuthRequest, res: Response): Promise
       await prisma.eventAttendee.create({ data: { userId: req.user!.id, eventId } });
       res.json({ message: 'Joined event', attending: true });
     }
-  } catch (error) {
-    res.status(500).json({ message: 'Failed to toggle attendance' });
+  } catch {
+    sendApiError(res, 500, 'EVENT_ATTENDANCE_FAILED', 'Failed to toggle attendance');
   }
 };
 
@@ -99,11 +102,11 @@ export const deleteEvent = async (req: AuthRequest, res: Response): Promise<void
   try {
     const event = await prisma.event.findUnique({ where: { id: String(req.params.id) } });
     if (!event || (event.organizerId !== req.user!.id && req.user!.role !== 'ADMIN')) {
-      res.status(403).json({ message: 'Not authorized' }); return;
+      sendApiError(res, 403, 'NOT_AUTHORIZED', 'Not authorized'); return;
     }
     await prisma.event.delete({ where: { id: String(req.params.id) } });
     res.json({ message: 'Event deleted' });
-  } catch (error) {
-    res.status(500).json({ message: 'Failed to delete event' });
+  } catch {
+    sendApiError(res, 500, 'EVENT_DELETE_FAILED', 'Failed to delete event');
   }
 };

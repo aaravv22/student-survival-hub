@@ -1,16 +1,15 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
 import { Note, Pagination } from '@/types';
 import { formatRelativeTime } from '@/lib/utils';
-import { Search, FileText, Download, Plus, Upload, Filter, X, Loader2, BookOpen } from 'lucide-react';
+import { Search, FileText, Download, Upload, Loader2, BookOpen } from 'lucide-react';
 import { toast } from 'sonner';
-import Link from 'next/link';
 
 export default function NotesPage() {
   const [notes, setNotes] = useState<Note[]>([]);
-  const [pagination, setPagination] = useState<Pagination>({ page: 1, limit: 12, total: 0, pages: 0 });
+  const [, setPagination] = useState<Pagination>({ page: 1, limit: 12, total: 0, pages: 0 });
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [subject, setSubject] = useState('');
@@ -20,7 +19,7 @@ export default function NotesPage() {
   const [uploading, setUploading] = useState(false);
   const [uploadForm, setUploadForm] = useState({ title: '', description: '', subject: '', semester: '', fileUrl: '', fileName: '' });
 
-  const fetchNotes = async (page = 1) => {
+  const fetchNotes = useCallback(async (page = 1) => {
     setLoading(true);
     try {
       const params = new URLSearchParams({ page: String(page), limit: '12' });
@@ -32,12 +31,16 @@ export default function NotesPage() {
       setPagination(data.pagination);
     } catch { toast.error('Failed to load notes'); }
     finally { setLoading(false); }
-  };
+  }, [search, semester, subject]);
 
   useEffect(() => {
-    fetchNotes();
-    api.get('/notes/subjects').then(({ data }) => setSubjects(data)).catch(() => {});
-  }, [subject, semester]);
+    const timeoutId = window.setTimeout(() => {
+      void fetchNotes();
+      void api.get<string[]>('/notes/subjects').then(({ data }) => setSubjects(data)).catch(() => {});
+    }, 0);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [fetchNotes]);
 
   const handleSearch = (e: React.FormEvent) => { e.preventDefault(); fetchNotes(); };
 

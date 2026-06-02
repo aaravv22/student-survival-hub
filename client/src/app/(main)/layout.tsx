@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useState, useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
@@ -7,7 +8,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useTheme } from 'next-themes';
 import {
   LayoutDashboard, ShoppingBag, FileText, Search, Calendar, Briefcase,
-  MessageCircle, AlertTriangle, User, Settings, LogOut, Moon, Sun,
+  MessageCircle, AlertTriangle, User, LogOut, Moon, Sun,
   Bell, Menu, X, Sparkles, ChevronLeft, Shield
 } from 'lucide-react';
 import { getInitials } from '@/lib/utils';
@@ -36,7 +37,10 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
 
-  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => setMounted(true));
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -45,7 +49,8 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
   }, [isLoading, isAuthenticated, router]);
 
   useEffect(() => {
-    setMobileOpen(false);
+    const timeoutId = window.setTimeout(() => setMobileOpen(false), 0);
+    return () => window.clearTimeout(timeoutId);
   }, [pathname]);
 
   if (isLoading) {
@@ -117,7 +122,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
             <div className="flex items-center gap-3 p-2">
               <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center text-sm font-bold text-primary flex-shrink-0">
                 {user?.avatar ? (
-                  <img src={user.avatar} alt="" className="w-full h-full rounded-xl object-cover" />
+                  <Image src={user.avatar} alt={user.name} width={36} height={36} className="w-full h-full rounded-xl object-cover" />
                 ) : (
                   getInitials(user?.name || 'U')
                 )}

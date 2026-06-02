@@ -1,21 +1,24 @@
 import { Request, Response } from 'express';
 import { prisma } from '../config/database';
 import { AuthRequest } from '../middleware/auth.middleware';
+import { sendApiError, toApiError } from '../lib/api-error';
+import { createInternshipSchema } from '../validation';
 
 export const createInternship = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const { title, company, description, location, type, stipend, duration, applyLink, deadline } = req.body;
+    const { title, company, description, location, type, stipend, duration, applyLink, deadline } = createInternshipSchema.parse(req.body);
     const internship = await prisma.internship.create({
       data: {
         title, company, description, location, type, stipend, duration, applyLink,
-        deadline: deadline ? new Date(deadline) : null,
+        deadline: deadline ?? null,
         postedById: req.user!.id,
       },
       include: { postedBy: { select: { id: true, name: true, avatar: true } } },
     });
     res.status(201).json(internship);
   } catch (error) {
-    res.status(500).json({ message: 'Failed to create internship' });
+    const apiError = toApiError(error, 'Failed to create internship');
+    sendApiError(res, apiError.statusCode, apiError.code, apiError.message, apiError.details);
   }
 };
 
@@ -45,8 +48,8 @@ export const getInternships = async (req: Request, res: Response): Promise<void>
       prisma.internship.count({ where }),
     ]);
     res.json({ internships, pagination: { page: pageNum, limit: limitNum, total, pages: Math.ceil(total / limitNum) } });
-  } catch (error) {
-    res.status(500).json({ message: 'Failed to fetch internships' });
+  } catch {
+    sendApiError(res, 500, 'INTERNSHIP_FETCH_FAILED', 'Failed to fetch internships');
   }
 };
 
@@ -56,10 +59,10 @@ export const getInternship = async (req: Request, res: Response): Promise<void> 
       where: { id: String(req.params.id) },
       include: { postedBy: { select: { id: true, name: true, avatar: true, email: true } } },
     });
-    if (!internship) { res.status(404).json({ message: 'Internship not found' }); return; }
+    if (!internship) { sendApiError(res, 404, 'INTERNSHIP_NOT_FOUND', 'Internship not found'); return; }
     res.json(internship);
-  } catch (error) {
-    res.status(500).json({ message: 'Failed to fetch internship' });
+  } catch {
+    sendApiError(res, 500, 'INTERNSHIP_FETCH_FAILED', 'Failed to fetch internship');
   }
 };
 
@@ -67,11 +70,11 @@ export const deleteInternship = async (req: AuthRequest, res: Response): Promise
   try {
     const internship = await prisma.internship.findUnique({ where: { id: String(req.params.id) } });
     if (!internship || (internship.postedById !== req.user!.id && req.user!.role !== 'ADMIN')) {
-      res.status(403).json({ message: 'Not authorized' }); return;
+      sendApiError(res, 403, 'NOT_AUTHORIZED', 'Not authorized'); return;
     }
     await prisma.internship.delete({ where: { id: String(req.params.id) } });
     res.json({ message: 'Internship deleted' });
-  } catch (error) {
-    res.status(500).json({ message: 'Failed to delete internship' });
+  } catch {
+    sendApiError(res, 500, 'INTERNSHIP_DELETE_FAILED', 'Failed to delete internship');
   }
 };

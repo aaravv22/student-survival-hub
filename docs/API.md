@@ -44,8 +44,9 @@ Authentication: protected endpoints require `Authorization: Bearer <accessToken>
 
 - `GET /events` lists college, club, workshop, and competition events.
 - `POST /events` creates an event. Protected.
-- `POST /events/:id/join` joins an event. Protected.
-- `DELETE /events/:id/leave` leaves an event. Protected.
+- `POST /events/:id/attend` toggles attendance. Protected.
+- `GET /events/:id` returns event details and attendees.
+- `DELETE /events/:id` removes an organizer-owned or admin-moderated event. Protected.
 
 ## Internships
 
@@ -66,7 +67,9 @@ Authentication: protected endpoints require `Authorization: Bearer <accessToken>
 
 - `GET /dashboard` returns user stats, recent products, recent notes, category breakdown, and monthly activity.
 - `GET /admin/stats` returns admin analytics.
+- `POST /admin/seed-demo` seeds realistic demo content for recruiter walkthroughs.
 - `GET /admin/users` lists users for moderation.
+- `PUT /admin/users/:id/role` updates a user role.
 - `DELETE /admin/users/:id` removes a user.
 
 ## Chat

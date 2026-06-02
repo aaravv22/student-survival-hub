@@ -1,10 +1,10 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
 import { LostFoundItem } from '@/types';
 import { formatRelativeTime } from '@/lib/utils';
-import { Search, MapPin, Plus, AlertCircle, CheckCircle, Loader2, X } from 'lucide-react';
+import { Search, MapPin, Plus, AlertCircle, CheckCircle, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 type LostFoundForm = {
@@ -24,7 +24,7 @@ export default function LostFoundPage() {
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState<LostFoundForm>({ title: '', description: '', type: 'LOST', location: '', contactInfo: '' });
 
-  const fetchItems = async () => {
+  const fetchItems = useCallback(async () => {
     setLoading(true);
     try {
       const params = new URLSearchParams();
@@ -34,9 +34,15 @@ export default function LostFoundPage() {
       setItems(data.items);
     } catch { toast.error('Failed to load items'); }
     finally { setLoading(false); }
-  };
+  }, [filter, search]);
 
-  useEffect(() => { fetchItems(); }, [filter]);
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => {
+      void fetchItems();
+    }, 0);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [fetchItems]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

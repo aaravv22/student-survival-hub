@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import Image from 'next/image';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import api from '@/lib/api';
 import { Product, Pagination } from '@/types';
@@ -41,7 +42,7 @@ export default function MarketplacePage() {
   const [sort, setSort] = useState('newest');
   const [showFilters, setShowFilters] = useState(false);
 
-  const fetchProducts = async (page = 1) => {
+  const fetchProducts = useCallback(async (page = 1) => {
     setLoading(true);
     try {
       const params = new URLSearchParams({ page: String(page), limit: '12', sort });
@@ -51,14 +52,20 @@ export default function MarketplacePage() {
       const { data } = await api.get(`/products?${params}`);
       setProducts(data.products);
       setPagination(data.pagination);
-    } catch (error) {
+    } catch {
       toast.error('Failed to load products');
     } finally {
       setLoading(false);
     }
-  };
+  }, [category, condition, search, sort]);
 
-  useEffect(() => { fetchProducts(); }, [category, condition, sort]);
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => {
+      void fetchProducts();
+    }, 0);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [fetchProducts]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -179,7 +186,7 @@ export default function MarketplacePage() {
               {/* Image */}
               <div className="relative h-48 bg-secondary overflow-hidden">
                 {product.images[0] ? (
-                  <img src={product.images[0]} alt={product.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                  <Image src={product.images[0]} alt={product.title} fill sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 25vw" className="object-cover group-hover:scale-105 transition-transform duration-500" />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center">
                     <ShoppingBag className="w-12 h-12 text-muted-foreground/30" />

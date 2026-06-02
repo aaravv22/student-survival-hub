@@ -1,10 +1,10 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
 import { Event } from '@/types';
 import { formatDate } from '@/lib/utils';
-import { Calendar, MapPin, Users, Plus, Clock, Loader2, ChevronRight } from 'lucide-react';
+import { Calendar, MapPin, Users, Plus, Clock, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 const categories = [
@@ -31,7 +31,7 @@ export default function EventsPage() {
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState({ title: '', description: '', date: '', location: '', category: 'COLLEGE', maxAttendees: '' });
 
-  const fetchEvents = async () => {
+  const fetchEvents = useCallback(async () => {
     setLoading(true);
     try {
       const params = new URLSearchParams({ upcoming: 'true' });
@@ -40,9 +40,15 @@ export default function EventsPage() {
       setEvents(data.events);
     } catch { toast.error('Failed to load events'); }
     finally { setLoading(false); }
-  };
+  }, [category]);
 
-  useEffect(() => { fetchEvents(); }, [category]);
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => {
+      void fetchEvents();
+    }, 0);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [fetchEvents]);
 
   const handleAttend = async (eventId: string) => {
     try {

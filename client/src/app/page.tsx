@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -126,7 +127,7 @@ export default function LandingPage() {
                     <div className="space-y-3">
                       {products.slice(0, 3).map((product) => (
                         <div key={product.title} className="flex items-center gap-3 rounded-xl bg-secondary/60 p-2">
-                          <img src={product.image} alt="" className="h-12 w-12 rounded-xl object-cover" />
+                          <Image src={product.image} alt={product.title} width={48} height={48} className="h-12 w-12 rounded-xl object-cover" />
                           <div className="min-w-0 flex-1">
                             <div className="truncate text-sm font-black">{product.title}</div>
                             <div className="text-xs text-muted-foreground">{product.category} • {product.condition}</div>
@@ -190,7 +191,7 @@ export default function LandingPage() {
             {products.slice(0, 3).map((product) => (
               <article key={product.title} className="overflow-hidden rounded-3xl border border-border/70 bg-card shadow-sm">
                 <div className="relative aspect-[4/3]">
-                  <img src={product.image} alt={product.title} className="h-full w-full object-cover" />
+                  <Image src={product.image} alt={product.title} fill sizes="(max-width: 1024px) 100vw, 33vw" className="object-cover" />
                   <button className="absolute right-3 top-3 rounded-full bg-background/80 p-2 text-rose-500 backdrop-blur" aria-label="Save listing">
                     <Heart className="h-4 w-4" />
                   </button>

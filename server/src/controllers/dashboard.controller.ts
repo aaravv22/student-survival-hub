@@ -1,23 +1,30 @@
 import { Response } from 'express';
 import { prisma } from '../config/database';
 import { AuthRequest } from '../middleware/auth.middleware';
+import { sendApiError } from '../lib/api-error';
 
 export const getDashboardStats = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const [
-      totalListings,
-      notesUploaded,
-      eventsJoined,
-      savedPosts,
-      complaintsRaised,
+      platformListings,
+      platformNotes,
+      platformUpcomingEvents,
+      platformOpenInternships,
+      myListings,
+      myNotes,
+      myEventsJoined,
+      myComplaints,
       recentProducts,
       recentNotes,
     ] = await Promise.all([
       prisma.product.count({ where: { isActive: true, isSold: false } }),
       prisma.note.count(),
       prisma.event.count({ where: { isActive: true, date: { gte: new Date() } } }),
-      prisma.savedPost.count(),
-      prisma.complaint.count(),
+      prisma.internship.count({ where: { isActive: true, OR: [{ deadline: null }, { deadline: { gte: new Date() } }] } }),
+      prisma.product.count({ where: { sellerId: req.user!.id } }),
+      prisma.note.count({ where: { uploaderId: req.user!.id } }),
+      prisma.eventAttendee.count({ where: { userId: req.user!.id } }),
+      prisma.complaint.count({ where: { userId: req.user!.id } }),
       prisma.product.findMany({
         where: { isActive: true, isSold: false },
         orderBy: { createdAt: 'desc' },
@@ -60,7 +67,18 @@ export const getDashboardStats = async (req: AuthRequest, res: Response): Promis
     });
 
     res.json({
-      stats: { totalListings, notesUploaded, eventsJoined, savedPosts, complaintsRaised },
+      platformMetrics: {
+        activeListings: platformListings,
+        notesAvailable: platformNotes,
+        upcomingEvents: platformUpcomingEvents,
+        openInternships: platformOpenInternships,
+      },
+      userMetrics: {
+        yourListings: myListings,
+        notesUploaded: myNotes,
+        eventsJoined: myEventsJoined,
+        complaintsRaised: myComplaints,
+      },
       recentProducts,
       recentNotes,
       categoryBreakdown: categoryBreakdown.map(c => ({ category: c.category, count: c._count.category })),
@@ -68,6 +86,6 @@ export const getDashboardStats = async (req: AuthRequest, res: Response): Promis
     });
   } catch (error) {
     console.error('Dashboard error:', error);
-    res.status(500).json({ message: 'Failed to fetch dashboard data' });
+    sendApiError(res, 500, 'DASHBOARD_FETCH_FAILED', 'Failed to fetch dashboard data');
   }
 };

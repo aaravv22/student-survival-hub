@@ -5,32 +5,56 @@ import api from '@/lib/api';
 import { formatDate } from '@/lib/utils';
 import {
   Users, ShoppingBag, FileText, Calendar, Briefcase, AlertTriangle,
-  Shield, Trash2, UserCheck, TrendingUp, Loader2
+  Shield, Trash2
 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
 import { useRouter } from 'next/navigation';
 
+type AdminStatsResponse = {
+  stats: {
+    users: number;
+    products: number;
+    notes: number;
+    events: number;
+    internships: number;
+    complaints: number;
+    pendingComplaints: number;
+  };
+  monthlyUsers: Array<{ month: string; count: number }>;
+};
+
+type AdminUser = {
+  id: string;
+  email: string;
+  name: string;
+  avatar?: string;
+  role: 'STUDENT' | 'ADMIN';
+  college?: string;
+  isVerified: boolean;
+  createdAt: string;
+  _count?: {
+    products: number;
+    notes: number;
+    complaints: number;
+  };
+};
+
 export default function AdminPage() {
   const { user } = useAuth();
   const router = useRouter();
-  const [stats, setStats] = useState<any>(null);
-  const [users, setUsers] = useState<any[]>([]);
+  const [stats, setStats] = useState<AdminStatsResponse | null>(null);
+  const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'overview' | 'users' | 'complaints'>('overview');
-
-  useEffect(() => {
-    if (user?.role !== 'ADMIN') { router.push('/dashboard'); return; }
-    fetchData();
-  }, [user]);
 
   const fetchData = async () => {
     setLoading(true);
     try {
       const [statsRes, usersRes] = await Promise.all([
-        api.get('/admin/stats'),
-        api.get('/admin/users'),
+        api.get<AdminStatsResponse>('/admin/stats'),
+        api.get<{ users: AdminUser[] }>('/admin/users'),
       ]);
       setStats(statsRes.data);
       setUsers(usersRes.data.users);
@@ -38,12 +62,26 @@ export default function AdminPage() {
     finally { setLoading(false); }
   };
 
+  useEffect(() => {
+    if (!user) return;
+    if (user.role !== 'ADMIN') {
+      router.push('/dashboard');
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      void fetchData();
+    }, 0);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [router, user]);
+
   const handleDeleteUser = async (userId: string) => {
     if (!confirm('Delete this user? This cannot be undone.')) return;
     try {
       await api.delete(`/admin/users/${userId}`);
       toast.success('User deleted');
-      setUsers(prev => prev.filter(u => u.id !== userId));
+      setUsers((prev) => prev.filter((currentUser) => currentUser.id !== userId));
     } catch { toast.error('Failed to delete user'); }
   };
 
@@ -51,7 +89,13 @@ export default function AdminPage() {
     try {
       await api.put(`/admin/users/${userId}/role`, { role });
       toast.success('Role updated');
-      setUsers(prev => prev.map(u => u.id === userId ? { ...u, role } : u));
+      setUsers((prev) =>
+        prev.map((currentUser) =>
+          currentUser.id === userId
+            ? { ...currentUser, role: role as AdminUser['role'] }
+            : currentUser
+        )
+      );
     } catch { toast.error('Failed to update role'); }
   };
 

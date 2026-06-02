@@ -144,11 +144,16 @@ export interface Conversation {
 }
 
 export interface DashboardStats {
-  stats: {
-    totalListings: number;
+  platformMetrics: {
+    activeListings: number;
+    notesAvailable: number;
+    upcomingEvents: number;
+    openInternships: number;
+  };
+  userMetrics: {
+    yourListings: number;
     notesUploaded: number;
     eventsJoined: number;
-    savedPosts: number;
     complaintsRaised: number;
   };
   recentProducts: Product[];

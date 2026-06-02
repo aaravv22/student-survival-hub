@@ -149,7 +149,7 @@ export const seedDemoData = async (prisma: PrismaClient): Promise<SeedSummary> =
     })),
   });
 
-  const noteSubjects = ['Data Structures', 'Operating Systems', 'Database Systems', 'Computer Networks', 'Engineering Mathematics', 'Digital Electronics', 'Machine Learning', 'Software Engineering', 'Thermodynamics', 'Economics'];
+  const noteSubjects = ['OODP', 'DBMS', 'DAA', 'IoT', 'Operating Systems', 'Computer Networks'];
   const noteTitles = [
     'Unit 1 Quick Revision Notes', 'Previous Year Questions With Answers', 'Lab Viva Cheat Sheet', 'Midterm Formula Sheet',
     'Full Semester Handwritten Notes', 'Important Derivations', 'Assignment Solutions Set', 'Endsem Case Study Notes',
@@ -171,6 +171,16 @@ export const seedDemoData = async (prisma: PrismaClient): Promise<SeedSummary> =
         createdAt: day(-45 + index),
       };
     }),
+  });
+
+  const seededProducts = await prisma.product.findMany({
+    where: { seller: { email: { endsWith: `@${DEMO_DOMAIN}` } } },
+    orderBy: { createdAt: 'asc' },
+  });
+
+  const seededNotes = await prisma.note.findMany({
+    where: { uploader: { email: { endsWith: `@${DEMO_DOMAIN}` } } },
+    orderBy: { createdAt: 'asc' },
   });
 
   const lostFound = [
@@ -287,6 +297,11 @@ export const seedDemoData = async (prisma: PrismaClient): Promise<SeedSummary> =
     })),
   });
 
+  const seededInternships = await prisma.internship.findMany({
+    where: { postedBy: { email: { endsWith: `@${DEMO_DOMAIN}` } } },
+    orderBy: { createdAt: 'asc' },
+  });
+
   const complaints = [
     ['Ceiling fan making loud noise', 'Fan in room 214 vibrates heavily at night and makes sleep difficult.', 'MAINTENANCE', 'PENDING', '214', 'B', null],
     ['Washroom needs deep cleaning', 'Second-floor washroom has stained sinks and blocked drain near shower area.', 'CLEANLINESS', 'IN_PROGRESS', 'Second Floor', 'C', 'Cleaning staff assigned for evening inspection.'],
@@ -321,6 +336,40 @@ export const seedDemoData = async (prisma: PrismaClient): Promise<SeedSummary> =
     })),
   });
 
+  await prisma.wishlist.createMany({
+    data: seededProducts.slice(0, 10).map((product, index) => ({
+      userId: pick(users, index + 2).id,
+      productId: product.id,
+    })),
+    skipDuplicates: true,
+  });
+
+  await prisma.savedPost.createMany({
+    data: [
+      ...seededProducts.slice(0, 4).map((product, index) => ({
+        userId: pick(users, index + 5).id,
+        postId: product.id,
+        postType: 'product',
+      })),
+      ...seededNotes.slice(0, 3).map((note, index) => ({
+        userId: pick(users, index + 1).id,
+        postId: note.id,
+        postType: 'note',
+      })),
+      ...events.slice(0, 2).map((event, index) => ({
+        userId: pick(users, index + 7).id,
+        postId: event.id,
+        postType: 'event',
+      })),
+      ...seededInternships.slice(0, 2).map((internship, index) => ({
+        userId: pick(users, index + 9).id,
+        postId: internship.id,
+        postType: 'internship',
+      })),
+    ],
+    skipDuplicates: true,
+  });
+
   const conversationInputs = [
     [0, 1, ['Hey, is your OS book still available?', 'Yes, I can bring it to the library steps after 5.', 'Perfect, I will take it. Can you keep the PYQ sheets too?']],
     [2, 5, ['Can you send the ML notes link?', 'Uploaded them on the notes page this morning.', 'Found it, thanks. The evaluation metrics section is helpful.']],
@@ -328,6 +377,8 @@ export const seedDemoData = async (prisma: PrismaClient): Promise<SeedSummary> =
     [4, 6, ['Did someone claim the Redmi phone?', 'Not yet. Security still has it.', 'I will share the report in our class group.']],
     [8, 10, ['Can I borrow your calculator for tomorrow?', 'I need it in the morning but can give it after lunch.', 'That works for the economics quiz.']],
     [9, 11, ['Is the Python workshop beginner friendly?', 'Yes, they said notebooks will be provided.', 'Great, I just joined the event.']],
+    [1, 6, ['Can you reserve the electric kettle for Hostel A pickup?', 'Yes, I can keep it aside till 7 PM.', 'Awesome, I will pay after dinner.']],
+    [5, 8, ['Your DBMS unit notes are very clear.', 'Thanks, I will upload the transaction management sheet too.', 'Please do, that is the only part I still find confusing.']],
   ] as const;
 
   let messageCount = 0;

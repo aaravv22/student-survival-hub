@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import api from '@/lib/api';
@@ -35,7 +36,7 @@ export default function ProfilePage() {
           <div className="relative">
             <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center text-3xl font-bold text-white">
               {user?.avatar ? (
-                <img src={user.avatar} alt="" className="w-full h-full rounded-2xl object-cover" />
+                <Image src={user.avatar} alt={user.name} width={96} height={96} className="w-full h-full rounded-2xl object-cover" />
               ) : (
                 getInitials(user?.name || 'U')
               )}

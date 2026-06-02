@@ -1,88 +1,170 @@
 # Student Survival Hub
 
-Student Survival Hub is a full-stack campus operating system for college students. It combines a premium SaaS frontend with a typed Express API, PostgreSQL data model, JWT authentication, Cloudinary-ready media storage, and Socket.io real-time chat.
+Student Survival Hub is a full-stack campus platform built to feel like a real student product, not a feature dump. It combines marketplace commerce, academic note sharing, lost-and-found, events, internships, hostel complaints, and real-time chat inside a single recruiter-ready experience.
 
-## Features
+## Why This Project Stands Out
 
-- Marketplace for books, electronics, hostel items, cycles, furniture, seller profiles, wishlists, filters, search, and pagination.
-- Notes sharing with uploads, downloads, subject and semester filtering.
-- Lost and found reports with owner contact workflows.
-- Events for college programs, clubs, workshops, and competitions.
-- Internship corner with application links, stipends, locations, and deadlines.
-- Hostel complaints with status tracking and admin resolution panel.
-- Student and admin roles, protected routes, JWT access and refresh tokens, email verification, and password reset endpoints.
-- Real-time one-to-one chat with online status, notifications, typing events, and read receipts.
-- Dark mode, light mode, responsive dashboard UI, charts, skeleton loading, toast notifications, and SEO metadata.
+- Full-stack architecture with a typed Next.js frontend and Express + Prisma backend
+- Realistic seeded campus data across listings, notes, complaints, events, internships, and chat
+- JWT auth with refresh tokens, protected routes, role-aware admin flows, and Socket.IO messaging
+- Recruiter-friendly demo journey with pre-seeded student and admin accounts
+- Production-oriented repo setup with CI, API docs, deployment notes, and environment guides
+
+## Demo Accounts
+
+- Student: `aarav.menon@survivalhub.demo`
+- Admin: `warden.admin@survivalhub.demo`
+- Password: `Demo@1234`
+
+Recommended recruiter flow:
+
+1. Sign in with the student demo account
+2. Open the dashboard to see live seeded activity
+3. Browse marketplace listings and save items
+4. Open chat conversations
+5. Explore notes, events, and internships
+6. Sign in as admin to review moderation and platform analytics
 
 ## Tech Stack
 
-Frontend: Next.js, TypeScript, Tailwind CSS, Recharts, Lucide icons, Sonner, next-themes.
+### Frontend
 
-Backend: Node.js, Express.js, TypeScript, Prisma, PostgreSQL, JWT, Socket.io, Cloudinary, Zod, Helmet, CORS, compression, rate limiting.
+- Next.js 16
+- React 19
+- TypeScript
+- Tailwind CSS 4
+- Recharts
+- Sonner
+- Socket.IO client
 
-## Folder Structure
+### Backend
+
+- Express 5
+- TypeScript
+- Prisma
+- PostgreSQL
+- JWT auth
+- Socket.IO
+- Cloudinary-ready media support
+
+## Architecture
+
+```mermaid
+flowchart LR
+  A[Next.js Client] -->|REST API| B[Express API]
+  A -->|WebSocket| C[Socket.IO Server]
+  B --> D[Prisma ORM]
+  D --> E[(PostgreSQL)]
+  B --> F[JWT Access + Refresh Tokens]
+  B --> G[Cloudinary-ready Upload Layer]
+  B --> H[Admin + Student Role Logic]
+```
+
+More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+
+## Core Features
+
+- Marketplace with realistic campus listings, filters, sort, wishlisting, and seller identity
+- Notes sharing with subjects, semesters, download tracking, and upload metadata
+- Lost & Found board with report flows and contact details
+- Events module with workshops, hackathons, and attendance actions
+- Internship board with role, stipend, type, and deadline details
+- Hostel complaints with statuses, admin response, and timeline-style progress
+- Real-time one-to-one chat with seeded conversations
+- Admin panel with user metrics and moderation controls
+
+## Project Structure
 
 ```text
 client/
-  src/app/                 Next.js app routes
+  src/app/                 Next.js routes and layouts
+  src/components/          Shared client components
   src/context/             Auth and theme providers
-  src/lib/                 API client, utilities, demo fallback data
-  src/types/               Shared frontend TypeScript types
+  src/lib/                 API client, utilities, and demo data
+  src/types/               Frontend domain types
 server/
   prisma/schema.prisma     Database schema
+  prisma/seed.ts           Seed entrypoint
   src/controllers/         Route controllers
   src/routes/              Express route modules
-  src/middleware/          Auth and error middleware
-  src/socket/              Socket.io chat server
+  src/services/            Demo seed and business helpers
 docs/
   API.md                   API reference
   DEPLOYMENT.md            Deployment guide
+  ARCHITECTURE.md          System overview
+  ENVIRONMENT.md           Environment variable guide
 ```
 
 ## Local Setup
 
-1. Copy environment files:
-
-```bash
-cp client/.env.example client/.env.local
-cp server/.env.example server/.env
-```
-
-2. Configure `server/.env` with a PostgreSQL `DATABASE_URL`, strong JWT secrets, and Cloudinary credentials.
-
-3. Install dependencies if needed:
+1. Install dependencies:
 
 ```bash
 cd server && npm install
 cd ../client && npm install
 ```
 
+2. Copy environment files:
+
+```bash
+cp client/.env.example client/.env.local
+cp server/.env.example server/.env
+```
+
+3. Configure your environment variables:
+
+- Client guide: [docs/ENVIRONMENT.md](docs/ENVIRONMENT.md)
+- API guide: [docs/API.md](docs/API.md)
+
 4. Prepare the database:
 
 ```bash
 cd server
 npm run db:generate
-npm run db:push
+npm run db:migrate
+npm run db:seed
 ```
 
-5. Start both apps:
+5. Start the apps:
 
 ```bash
 cd server && npm run dev
-cd client && npm run dev
+cd ../client && npm run dev
 ```
 
-Frontend runs at `http://localhost:3000`. Backend runs at `http://localhost:5000`.
+- Frontend: `http://localhost:3000`
+- Backend: `http://localhost:5000`
 
-## Production Checklist
+## Quality Checks
 
-- Use managed PostgreSQL and run Prisma migrations.
-- Set strong `JWT_SECRET` and `JWT_REFRESH_SECRET` values.
-- Set `CLIENT_URL` to the deployed frontend origin.
-- Set `NEXT_PUBLIC_API_URL` to the deployed backend `/api` URL.
-- Configure Cloudinary credentials for image and file uploads.
-- Configure SMTP credentials for verification and reset emails.
-- Put the Express API behind HTTPS and a production reverse proxy.
-- Enable platform-level logging, uptime monitoring, and database backups.
+```bash
+cd client && npm run lint
+cd client && npm run build
+cd server && npm run build
+```
 
-See [docs/API.md](docs/API.md) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+## Documentation
+
+- [docs/API.md](docs/API.md)
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- [docs/ENVIRONMENT.md](docs/ENVIRONMENT.md)
+
+## Screenshots
+
+The repo is prepared for recruiter walkthrough screenshots after local setup and seeding. Recommended captures:
+
+- Landing page hero
+- Demo login screen
+- Student dashboard
+- Marketplace grid
+- Notes library
+- Chat screen
+- Admin panel
+
+## Production Readiness Notes
+
+- CI runs lint and build checks on every push and pull request
+- Frontend production build uses webpack for stable builds in constrained environments
+- Seeded data is intentionally realistic to make the product feel alive during demos
+- Environment configuration, API behavior, and deployment assumptions are documented

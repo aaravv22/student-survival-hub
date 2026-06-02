@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { isAxiosError } from 'axios';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
@@ -8,6 +9,8 @@ import { Sparkles, Mail, Lock, Eye, EyeOff, ArrowRight, Loader2 } from 'lucide-r
 import { toast } from 'sonner';
 
 export default function LoginPage() {
+  const demoStudent = { email: 'aarav.menon@survivalhub.demo', password: 'Demo@1234' };
+  const demoAdmin = { email: 'warden.admin@survivalhub.demo', password: 'Demo@1234' };
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -23,11 +26,17 @@ export default function LoginPage() {
       await login(email, password);
       toast.success('Welcome back! 🎉');
       router.push('/dashboard');
-    } catch (error: any) {
-      toast.error(error.response?.data?.message || 'Login failed');
+    } catch (error: unknown) {
+      toast.error(isAxiosError<{ message?: string }>(error) ? error.response?.data?.message || 'Login failed' : 'Login failed');
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const fillDemoCredentials = (account: typeof demoStudent) => {
+    setEmail(account.email);
+    setPassword(account.password);
+    toast.success('Demo credentials loaded');
   };
 
   return (
@@ -71,6 +80,27 @@ export default function LoginPage() {
 
           <h2 className="text-3xl font-bold mb-2">Sign in</h2>
           <p className="text-muted-foreground mb-8">Enter your credentials to access your account</p>
+
+          <div className="mb-6 rounded-2xl border border-border bg-card/70 p-4">
+            <p className="text-sm font-semibold">Recruiter demo access</p>
+            <p className="mt-1 text-xs text-muted-foreground">Use the pre-seeded campus data to explore the best flow: dashboard, marketplace, wishlist, chat, notes, and events.</p>
+            <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+              <button
+                type="button"
+                onClick={() => fillDemoCredentials(demoStudent)}
+                className="rounded-xl border border-border px-4 py-2 text-sm font-medium transition hover:bg-secondary"
+              >
+                Use student demo
+              </button>
+              <button
+                type="button"
+                onClick={() => fillDemoCredentials(demoAdmin)}
+                className="rounded-xl border border-border px-4 py-2 text-sm font-medium transition hover:bg-secondary"
+              >
+                Use admin demo
+              </button>
+            </div>
+          </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>

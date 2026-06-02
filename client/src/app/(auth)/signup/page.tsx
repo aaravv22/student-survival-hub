@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { isAxiosError } from 'axios';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
@@ -36,8 +37,8 @@ export default function SignupPage() {
       });
       toast.success('Welcome to StudentHub! 🎉');
       router.push('/dashboard');
-    } catch (error: any) {
-      toast.error(error.response?.data?.message || 'Registration failed');
+    } catch (error: unknown) {
+      toast.error(isAxiosError<{ message?: string }>(error) ? error.response?.data?.message || 'Registration failed' : 'Registration failed');
     } finally {
       setIsLoading(false);
     }

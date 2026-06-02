@@ -4,7 +4,17 @@ import { authenticate } from '../middleware/auth.middleware';
 import rateLimit from 'express-rate-limit';
 
 const router = Router();
-const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, message: { message: 'Too many attempts, try again later' } });
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  message: {
+    status: 'error',
+    error: {
+      code: 'RATE_LIMITED',
+      message: 'Too many attempts, try again later',
+    },
+  },
+});
 
 router.post('/register', authLimiter, register);
 router.post('/login', authLimiter, login);

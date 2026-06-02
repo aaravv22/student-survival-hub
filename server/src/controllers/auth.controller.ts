@@ -4,6 +4,7 @@ import jwt from 'jsonwebtoken';
 import { v4 as uuidv4 } from 'uuid';
 import { prisma } from '../config/database';
 import { AuthRequest } from '../middleware/auth.middleware';
+import { sendApiError } from '../lib/api-error';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your-super-secret-jwt-key';
 const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'your-refresh-secret';
@@ -28,7 +29,7 @@ export const register = async (req: Request, res: Response): Promise<void> => {
 
     const existingUser = await prisma.user.findUnique({ where: { email } });
     if (existingUser) {
-      res.status(400).json({ message: 'Email already registered' });
+      sendApiError(res, 400, 'EMAIL_ALREADY_REGISTERED', 'Email already registered');
       return;
     }
 
@@ -73,7 +74,7 @@ export const register = async (req: Request, res: Response): Promise<void> => {
     });
   } catch (error) {
     console.error('Register error:', error);
-    res.status(500).json({ message: 'Registration failed' });
+    sendApiError(res, 500, 'REGISTRATION_FAILED', 'Registration failed');
   }
 };
 
@@ -83,13 +84,13 @@ export const login = async (req: Request, res: Response): Promise<void> => {
 
     const user = await prisma.user.findUnique({ where: { email } });
     if (!user) {
-      res.status(401).json({ message: 'Invalid email or password' });
+      sendApiError(res, 401, 'INVALID_CREDENTIALS', 'Invalid email or password');
       return;
     }
 
     const isValidPassword = await bcrypt.compare(password, user.password);
     if (!isValidPassword) {
-      res.status(401).json({ message: 'Invalid email or password' });
+      sendApiError(res, 401, 'INVALID_CREDENTIALS', 'Invalid email or password');
       return;
     }
 
@@ -128,7 +129,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
     });
   } catch (error) {
     console.error('Login error:', error);
-    res.status(500).json({ message: 'Login failed' });
+    sendApiError(res, 500, 'LOGIN_FAILED', 'Login failed');
   }
 };
 
@@ -136,7 +137,7 @@ export const refreshToken = async (req: Request, res: Response): Promise<void> =
   try {
     const { refreshToken: token } = req.body;
     if (!token) {
-      res.status(401).json({ message: 'Refresh token required' });
+      sendApiError(res, 401, 'REFRESH_TOKEN_REQUIRED', 'Refresh token required');
       return;
     }
 
@@ -147,7 +148,7 @@ export const refreshToken = async (req: Request, res: Response): Promise<void> =
     });
 
     if (!user || user.refreshToken !== token) {
-      res.status(401).json({ message: 'Invalid refresh token' });
+      sendApiError(res, 401, 'INVALID_REFRESH_TOKEN', 'Invalid refresh token');
       return;
     }
 
@@ -159,8 +160,8 @@ export const refreshToken = async (req: Request, res: Response): Promise<void> =
     });
 
     res.json(tokens);
-  } catch (error) {
-    res.status(401).json({ message: 'Invalid refresh token' });
+  } catch {
+    sendApiError(res, 401, 'INVALID_REFRESH_TOKEN', 'Invalid refresh token');
   }
 };
 
@@ -191,7 +192,7 @@ export const forgotPassword = async (req: Request, res: Response): Promise<void>
       ...(process.env.NODE_ENV === 'development' && { resetToken }),
     });
   } catch (error) {
-    res.status(500).json({ message: 'Failed to process request' });
+    sendApiError(res, 500, 'PASSWORD_RESET_REQUEST_FAILED', 'Failed to process request');
   }
 };
 
@@ -207,7 +208,7 @@ export const resetPassword = async (req: Request, res: Response): Promise<void> 
     });
 
     if (!user) {
-      res.status(400).json({ message: 'Invalid or expired reset token' });
+      sendApiError(res, 400, 'INVALID_RESET_TOKEN', 'Invalid or expired reset token');
       return;
     }
 
@@ -223,8 +224,8 @@ export const resetPassword = async (req: Request, res: Response): Promise<void> 
     });
 
     res.json({ message: 'Password reset successful' });
-  } catch (error) {
-    res.status(500).json({ message: 'Password reset failed' });
+  } catch {
+    sendApiError(res, 500, 'PASSWORD_RESET_FAILED', 'Password reset failed');
   }
 };
 
@@ -237,7 +238,7 @@ export const verifyEmail = async (req: Request, res: Response): Promise<void> =>
     });
 
     if (!user) {
-      res.status(400).json({ message: 'Invalid verification token' });
+      sendApiError(res, 400, 'INVALID_VERIFICATION_TOKEN', 'Invalid verification token');
       return;
     }
 
@@ -247,8 +248,8 @@ export const verifyEmail = async (req: Request, res: Response): Promise<void> =>
     });
 
     res.json({ message: 'Email verified successfully' });
-  } catch (error) {
-    res.status(500).json({ message: 'Verification failed' });
+  } catch {
+    sendApiError(res, 500, 'VERIFICATION_FAILED', 'Verification failed');
   }
 };
 
@@ -273,13 +274,13 @@ export const getMe = async (req: AuthRequest, res: Response): Promise<void> => {
     });
 
     if (!user) {
-      res.status(404).json({ message: 'User not found' });
+      sendApiError(res, 404, 'USER_NOT_FOUND', 'User not found');
       return;
     }
 
     res.json(user);
-  } catch (error) {
-    res.status(500).json({ message: 'Failed to fetch user' });
+  } catch {
+    sendApiError(res, 500, 'USER_FETCH_FAILED', 'Failed to fetch user');
   }
 };
 
@@ -292,7 +293,7 @@ export const logout = async (req: AuthRequest, res: Response): Promise<void> => 
       });
     }
     res.json({ message: 'Logged out successfully' });
-  } catch (error) {
-    res.status(500).json({ message: 'Logout failed' });
+  } catch {
+    sendApiError(res, 500, 'LOGOUT_FAILED', 'Logout failed');
   }
 };

@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { prisma } from '../config/database';
+import { sendApiError } from '../lib/api-error';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your-super-secret-jwt-key';
 
@@ -22,7 +23,7 @@ export const authenticate = async (
     const token = req.headers.authorization?.split(' ')[1] || req.cookies?.accessToken;
 
     if (!token) {
-      res.status(401).json({ message: 'Authentication required' });
+      sendApiError(res, 401, 'AUTH_REQUIRED', 'Authentication required');
       return;
     }
 
@@ -39,14 +40,14 @@ export const authenticate = async (
     });
 
     if (!user) {
-      res.status(401).json({ message: 'User not found' });
+      sendApiError(res, 401, 'USER_NOT_FOUND', 'User not found');
       return;
     }
 
     req.user = user;
     next();
-  } catch (error) {
-    res.status(401).json({ message: 'Invalid or expired token' });
+  } catch {
+    sendApiError(res, 401, 'INVALID_TOKEN', 'Invalid or expired token');
   }
 };
 
@@ -56,7 +57,7 @@ export const authorizeAdmin = (
   next: NextFunction
 ): void => {
   if (req.user?.role !== 'ADMIN') {
-    res.status(403).json({ message: 'Admin access required' });
+    sendApiError(res, 403, 'ADMIN_ACCESS_REQUIRED', 'Admin access required');
     return;
   }
   next();

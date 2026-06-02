@@ -3,10 +3,10 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import api from '@/lib/api';
-import { DashboardStats } from '@/types';
+import { DashboardStats, Note, Product } from '@/types';
 import {
-  ShoppingBag, FileText, Calendar, Bookmark, AlertTriangle,
-  TrendingUp, ArrowUpRight, Eye, Download
+  ShoppingBag, FileText, Calendar, BriefcaseBusiness, AlertTriangle,
+  ArrowUpRight, Eye, Download
 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { formatPrice, formatDate } from '@/lib/utils';
@@ -20,25 +20,32 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchData = async () => {
+    const timeoutId = window.setTimeout(async () => {
       try {
-        const { data: stats } = await api.get('/dashboard');
+        const { data: stats } = await api.get<DashboardStats>('/dashboard');
         setData(stats);
       } catch (error) {
         console.error('Dashboard error:', error);
       } finally {
         setLoading(false);
       }
-    };
-    fetchData();
+    }, 0);
+
+    return () => window.clearTimeout(timeoutId);
   }, []);
 
-  const statCards = data ? [
-    { label: 'Total Listings', value: data.stats.totalListings, icon: ShoppingBag, color: 'from-violet-500 to-purple-600', change: '+12%' },
-    { label: 'Notes Uploaded', value: data.stats.notesUploaded, icon: FileText, color: 'from-blue-500 to-cyan-500', change: '+8%' },
-    { label: 'Upcoming Events', value: data.stats.eventsJoined, icon: Calendar, color: 'from-emerald-500 to-teal-500', change: '+5%' },
-    { label: 'Saved Posts', value: data.stats.savedPosts, icon: Bookmark, color: 'from-amber-500 to-orange-500', change: '+15%' },
-    { label: 'Complaints', value: data.stats.complaintsRaised, icon: AlertTriangle, color: 'from-rose-500 to-pink-500', change: '0' },
+  const platformStatCards = data ? [
+    { label: 'Platform active listings', value: data.platformMetrics.activeListings, icon: ShoppingBag, color: 'from-violet-500 to-purple-600' },
+    { label: 'Platform notes available', value: data.platformMetrics.notesAvailable, icon: FileText, color: 'from-blue-500 to-cyan-500' },
+    { label: 'Platform upcoming events', value: data.platformMetrics.upcomingEvents, icon: Calendar, color: 'from-emerald-500 to-teal-500' },
+    { label: 'Platform open internships', value: data.platformMetrics.openInternships, icon: BriefcaseBusiness, color: 'from-amber-500 to-orange-500' },
+  ] : [];
+
+  const userStatCards = data ? [
+    { label: 'Your listings', value: data.userMetrics.yourListings, icon: ShoppingBag, color: 'from-violet-500 to-purple-600' },
+    { label: 'Your notes uploaded', value: data.userMetrics.notesUploaded, icon: FileText, color: 'from-blue-500 to-cyan-500' },
+    { label: 'Your events joined', value: data.userMetrics.eventsJoined, icon: Calendar, color: 'from-emerald-500 to-teal-500' },
+    { label: 'Your complaints raised', value: data.userMetrics.complaintsRaised, icon: AlertTriangle, color: 'from-rose-500 to-pink-500' },
   ] : [];
 
   if (loading) {
@@ -65,25 +72,44 @@ export default function DashboardPage() {
         <p className="text-muted-foreground mt-1">Here&apos;s what&apos;s happening across campus right now.</p>
       </div>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-        {statCards.map((stat, i) => (
+      <div className="space-y-3">
+        <div>
+          <h2 className="text-lg font-semibold">Platform overview</h2>
+          <p className="text-sm text-muted-foreground">Live campus-wide activity across the hub.</p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          {platformStatCards.map((stat, i) => (
+            <div key={i} className="glass-card rounded-2xl p-5 animate-fade-in" style={{ animationDelay: `${i * 0.1}s`, opacity: 0 }}>
+              <div className="flex items-start justify-between mb-3">
+                <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${stat.color} flex items-center justify-center shadow-lg`}>
+                  <stat.icon className="w-5 h-5 text-white" />
+                </div>
+              </div>
+              <div className="text-2xl font-bold">{stat.value}</div>
+              <div className="text-xs text-muted-foreground mt-1">{stat.label}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="space-y-3">
+        <div>
+          <h2 className="text-lg font-semibold">Your activity</h2>
+          <p className="text-sm text-muted-foreground">Metrics scoped to your account.</p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          {userStatCards.map((stat, i) => (
           <div key={i} className="glass-card rounded-2xl p-5 animate-fade-in" style={{ animationDelay: `${i * 0.1}s`, opacity: 0 }}>
             <div className="flex items-start justify-between mb-3">
               <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${stat.color} flex items-center justify-center shadow-lg`}>
                 <stat.icon className="w-5 h-5 text-white" />
               </div>
-              {stat.change !== '0' && (
-                <span className="flex items-center text-xs font-medium text-emerald-500">
-                  <TrendingUp className="w-3 h-3 mr-0.5" />
-                  {stat.change}
-                </span>
-              )}
             </div>
             <div className="text-2xl font-bold">{stat.value}</div>
             <div className="text-xs text-muted-foreground mt-1">{stat.label}</div>
           </div>
-        ))}
+          ))}
+        </div>
       </div>
 
       {/* Charts */}
@@ -168,7 +194,7 @@ export default function DashboardPage() {
           </div>
           {data && data.recentProducts.length > 0 ? (
             <div className="space-y-3">
-              {data.recentProducts.map((product: any) => (
+              {data.recentProducts.map((product: Product) => (
                 <div key={product.id} className="flex items-center gap-3 p-3 rounded-xl hover:bg-secondary/50 transition-colors">
                   <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
                     <ShoppingBag className="w-5 h-5 text-primary" />
@@ -199,7 +225,7 @@ export default function DashboardPage() {
           </div>
           {data && data.recentNotes.length > 0 ? (
             <div className="space-y-3">
-              {data.recentNotes.map((note: any) => (
+              {data.recentNotes.map((note: Note) => (
                 <div key={note.id} className="flex items-center gap-3 p-3 rounded-xl hover:bg-secondary/50 transition-colors">
                   <div className="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center">
                     <FileText className="w-5 h-5 text-blue-500" />

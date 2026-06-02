@@ -35,7 +35,13 @@ export default function ChatPage() {
     } catch { toast.error('Failed to load messages'); }
   };
 
-  useEffect(() => { fetchConversations(); }, []);
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => {
+      void fetchConversations();
+    }, 0);
+
+    return () => window.clearTimeout(timeoutId);
+  }, []);
 
   const selectConversation = (conv: Conversation) => {
     setActiveConversation(conv);

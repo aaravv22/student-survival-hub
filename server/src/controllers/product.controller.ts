@@ -1,16 +1,18 @@
 import { Request, Response } from 'express';
 import { prisma } from '../config/database';
 import { AuthRequest } from '../middleware/auth.middleware';
+import { sendApiError, toApiError } from '../lib/api-error';
+import { createProductSchema, updateProductSchema } from '../validation';
 
 export const createProduct = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const { title, description, price, category, condition, images, location } = req.body;
+    const { title, description, price, category, condition, images, location } = createProductSchema.parse(req.body);
 
     const product = await prisma.product.create({
       data: {
         title,
         description,
-        price: parseFloat(price),
+        price,
         category,
         condition,
         images: images || [],
@@ -26,8 +28,8 @@ export const createProduct = async (req: AuthRequest, res: Response): Promise<vo
 
     res.status(201).json(product);
   } catch (error) {
-    console.error('Create product error:', error);
-    res.status(500).json({ message: 'Failed to create product' });
+    const apiError = toApiError(error, 'Failed to create product');
+    sendApiError(res, apiError.statusCode, apiError.code, apiError.message, apiError.details);
   }
 };
 
@@ -96,7 +98,7 @@ export const getProducts = async (req: Request, res: Response): Promise<void> =>
     });
   } catch (error) {
     console.error('Get products error:', error);
-    res.status(500).json({ message: 'Failed to fetch products' });
+    sendApiError(res, 500, 'PRODUCT_FETCH_FAILED', 'Failed to fetch products');
   }
 };
 
@@ -116,19 +118,19 @@ export const getProduct = async (req: Request, res: Response): Promise<void> => 
     });
 
     res.json(product);
-  } catch (error) {
-    res.status(404).json({ message: 'Product not found' });
+  } catch {
+    sendApiError(res, 404, 'PRODUCT_NOT_FOUND', 'Product not found');
   }
 };
 
 export const updateProduct = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const id = String(req.params.id);
-    const { title, description, price, category, condition, images, location, isSold } = req.body;
+    const { title, description, price, category, condition, images, location, isSold } = updateProductSchema.parse(req.body);
 
     const existing = await prisma.product.findUnique({ where: { id } });
     if (!existing || existing.sellerId !== req.user!.id) {
-      res.status(403).json({ message: 'Not authorized' });
+      sendApiError(res, 403, 'NOT_AUTHORIZED', 'Not authorized');
       return;
     }
 
@@ -137,7 +139,7 @@ export const updateProduct = async (req: AuthRequest, res: Response): Promise<vo
       data: {
         ...(title && { title }),
         ...(description && { description }),
-        ...(price && { price: parseFloat(price) }),
+        ...(price !== undefined && { price }),
         ...(category && { category }),
         ...(condition && { condition }),
         ...(images && { images }),
@@ -153,7 +155,8 @@ export const updateProduct = async (req: AuthRequest, res: Response): Promise<vo
 
     res.json(product);
   } catch (error) {
-    res.status(500).json({ message: 'Failed to update product' });
+    const apiError = toApiError(error, 'Failed to update product');
+    sendApiError(res, apiError.statusCode, apiError.code, apiError.message, apiError.details);
   }
 };
 
@@ -163,14 +166,14 @@ export const deleteProduct = async (req: AuthRequest, res: Response): Promise<vo
 
     const existing = await prisma.product.findUnique({ where: { id } });
     if (!existing || (existing.sellerId !== req.user!.id && req.user!.role !== 'ADMIN')) {
-      res.status(403).json({ message: 'Not authorized' });
+      sendApiError(res, 403, 'NOT_AUTHORIZED', 'Not authorized');
       return;
     }
 
     await prisma.product.delete({ where: { id } });
     res.json({ message: 'Product deleted' });
-  } catch (error) {
-    res.status(500).json({ message: 'Failed to delete product' });
+  } catch {
+    sendApiError(res, 500, 'PRODUCT_DELETE_FAILED', 'Failed to delete product');
   }
 };
 
@@ -191,8 +194,8 @@ export const toggleWishlist = async (req: AuthRequest, res: Response): Promise<v
       });
       res.json({ message: 'Added to wishlist', wishlisted: true });
     }
-  } catch (error) {
-    res.status(500).json({ message: 'Failed to toggle wishlist' });
+  } catch {
+    sendApiError(res, 500, 'WISHLIST_TOGGLE_FAILED', 'Failed to toggle wishlist');
   }
 };
 
@@ -213,8 +216,8 @@ export const getWishlist = async (req: AuthRequest, res: Response): Promise<void
     });
 
     res.json(wishlisted.map(w => w.product));
-  } catch (error) {
-    res.status(500).json({ message: 'Failed to fetch wishlist' });
+  } catch {
+    sendApiError(res, 500, 'WISHLIST_FETCH_FAILED', 'Failed to fetch wishlist');
   }
 };
 
@@ -229,7 +232,7 @@ export const getMyProducts = async (req: AuthRequest, res: Response): Promise<vo
     });
 
     res.json(products);
-  } catch (error) {
-    res.status(500).json({ message: 'Failed to fetch your products' });
+  } catch {
+    sendApiError(res, 500, 'MY_PRODUCTS_FETCH_FAILED', 'Failed to fetch your products');
   }
 };

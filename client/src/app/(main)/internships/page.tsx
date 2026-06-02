@@ -1,9 +1,9 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
 import { Internship } from '@/types';
-import { formatDate, formatRelativeTime } from '@/lib/utils';
+import { formatDate } from '@/lib/utils';
 import { Briefcase, MapPin, Clock, ExternalLink, Plus, Search, Loader2, DollarSign, Building } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -15,7 +15,7 @@ export default function InternshipsPage() {
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState({ title: '', company: '', description: '', location: '', type: 'remote', stipend: '', duration: '', applyLink: '', deadline: '' });
 
-  const fetchInternships = async () => {
+  const fetchInternships = useCallback(async () => {
     setLoading(true);
     try {
       const params = new URLSearchParams();
@@ -24,9 +24,15 @@ export default function InternshipsPage() {
       setInternships(data.internships);
     } catch { toast.error('Failed to load internships'); }
     finally { setLoading(false); }
-  };
+  }, [search]);
 
-  useEffect(() => { fetchInternships(); }, []);
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => {
+      void fetchInternships();
+    }, 0);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [fetchInternships]);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();

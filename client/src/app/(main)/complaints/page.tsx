@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
 import { Complaint } from '@/types';
 import { formatRelativeTime } from '@/lib/utils';
@@ -26,7 +26,7 @@ export default function ComplaintsPage() {
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState({ title: '', description: '', category: 'MAINTENANCE', roomNumber: '', hostelBlock: '' });
 
-  const fetchComplaints = async () => {
+  const fetchComplaints = useCallback(async () => {
     setLoading(true);
     try {
       const params = new URLSearchParams();
@@ -35,9 +35,15 @@ export default function ComplaintsPage() {
       setComplaints(data.complaints);
     } catch { toast.error('Failed to load complaints'); }
     finally { setLoading(false); }
-  };
+  }, [statusFilter]);
 
-  useEffect(() => { fetchComplaints(); }, [statusFilter]);
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => {
+      void fetchComplaints();
+    }, 0);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [fetchComplaints]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
