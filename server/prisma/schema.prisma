@@ -1,0 +1,313 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  ADMIN
+}
+
+enum ProductCategory {
+  BOOKS
+  ELECTRONICS
+  HOSTEL_ITEMS
+  CYCLES
+  FURNITURE
+  OTHER
+}
+
+enum ProductCondition {
+  NEW
+  LIKE_NEW
+  GOOD
+  FAIR
+  POOR
+}
+
+enum LostFoundType {
+  LOST
+  FOUND
+}
+
+enum LostFoundStatus {
+  OPEN
+  RESOLVED
+}
+
+enum EventCategory {
+  COLLEGE
+  CLUB
+  WORKSHOP
+  COMPETITION
+  OTHER
+}
+
+enum ComplaintStatus {
+  PENDING
+  IN_PROGRESS
+  RESOLVED
+  REJECTED
+}
+
+enum ComplaintCategory {
+  MAINTENANCE
+  CLEANLINESS
+  NOISE
+  FOOD
+  WIFI
+  WATER
+  ELECTRICITY
+  OTHER
+}
+
+model User {
+  id              String    @id @default(uuid())
+  email           String    @unique
+  name            String
+  password        String
+  avatar          String?
+  bio             String?
+  phone           String?
+  college         String?
+  department      String?
+  year            Int?
+  role            Role      @default(STUDENT)
+  isVerified      Boolean   @default(false)
+  verifyToken     String?
+  resetToken      String?
+  resetTokenExpiry DateTime?
+  refreshToken    String?
+  isOnline        Boolean   @default(false)
+  lastSeen        DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  products        Product[]
+  notes           Note[]
+  lostFoundItems  LostFoundItem[]
+  events          Event[]         @relation("EventOrganizer")
+  attendedEvents  EventAttendee[]
+  internships     Internship[]
+  complaints      Complaint[]
+  savedPosts      SavedPost[]
+  sentMessages    Message[]       @relation("SentMessages")
+  receivedMessages Message[]      @relation("ReceivedMessages")
+  conversations   ConversationParticipant[]
+  wishlists       Wishlist[]
+
+  @@index([email])
+  @@map("users")
+}
+
+model Product {
+  id          String           @id @default(uuid())
+  title       String
+  description String
+  price       Float
+  category    ProductCategory
+  condition   ProductCondition
+  images      String[]
+  location    String?
+  isActive    Boolean          @default(true)
+  isSold      Boolean          @default(false)
+  views       Int              @default(0)
+  sellerId    String
+  seller      User             @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  wishlists   Wishlist[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([category])
+  @@index([sellerId])
+  @@map("products")
+}
+
+model Wishlist {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, productId])
+  @@map("wishlists")
+}
+
+model Note {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  subject     String
+  semester    Int?
+  fileUrl     String
+  fileName    String
+  fileSize    Int?
+  downloads   Int      @default(0)
+  uploaderId  String
+  uploader    User     @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([subject])
+  @@index([uploaderId])
+  @@map("notes")
+}
+
+model LostFoundItem {
+  id          String          @id @default(uuid())
+  title       String
+  description String
+  type        LostFoundType
+  status      LostFoundStatus @default(OPEN)
+  images      String[]
+  location    String?
+  date        DateTime?
+  contactInfo String?
+  userId      String
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([type])
+  @@index([userId])
+  @@map("lost_found_items")
+}
+
+model Event {
+  id          String        @id @default(uuid())
+  title       String
+  description String
+  date        DateTime
+  endDate     DateTime?
+  location    String
+  category    EventCategory
+  image       String?
+  maxAttendees Int?
+  isActive    Boolean       @default(true)
+  organizerId String
+  organizer   User          @relation("EventOrganizer", fields: [organizerId], references: [id], onDelete: Cascade)
+  attendees   EventAttendee[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([category])
+  @@index([date])
+  @@index([organizerId])
+  @@map("events")
+}
+
+model EventAttendee {
+  id      String @id @default(uuid())
+  userId  String
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eventId String
+  event   Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  joinedAt DateTime @default(now())
+
+  @@unique([userId, eventId])
+  @@map("event_attendees")
+}
+
+model Internship {
+  id          String   @id @default(uuid())
+  title       String
+  company     String
+  description String
+  location    String?
+  type        String?  // remote, onsite, hybrid
+  stipend     String?
+  duration    String?
+  applyLink   String
+  deadline    DateTime?
+  isActive    Boolean  @default(true)
+  postedById  String
+  postedBy    User     @relation(fields: [postedById], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([company])
+  @@index([postedById])
+  @@map("internships")
+}
+
+model Complaint {
+  id            String           @id @default(uuid())
+  title         String
+  description   String
+  category      ComplaintCategory
+  status        ComplaintStatus  @default(PENDING)
+  images        String[]
+  roomNumber    String?
+  hostelBlock   String?
+  adminResponse String?
+  resolvedAt    DateTime?
+  userId        String
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@index([status])
+  @@index([userId])
+  @@map("complaints")
+}
+
+model SavedPost {
+  id       String   @id @default(uuid())
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  postId   String
+  postType String   // product, note, event, internship, lostfound
+  createdAt DateTime @default(now())
+
+  @@unique([userId, postId, postType])
+  @@map("saved_posts")
+}
+
+model Conversation {
+  id           String   @id @default(uuid())
+  lastMessage  String?
+  lastMessageAt DateTime?
+  participants ConversationParticipant[]
+  messages     Message[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("conversations")
+}
+
+model ConversationParticipant {
+  id             String       @id @default(uuid())
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  joinedAt       DateTime     @default(now())
+
+  @@unique([userId, conversationId])
+  @@map("conversation_participants")
+}
+
+model Message {
+  id             String       @id @default(uuid())
+  content        String
+  senderId       String
+  sender         User         @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  receiverId     String
+  receiver       User         @relation("ReceivedMessages", fields: [receiverId], references: [id], onDelete: Cascade)
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  isRead         Boolean      @default(false)
+  readAt         DateTime?
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId])
+  @@index([senderId])
+  @@index([receiverId])
+  @@map("messages")
+}
